@@ -11,20 +11,20 @@
   --accent-color: #6366f1;
   --accent-hover: #4f46e5;
   --accent-muted: rgba(99, 102, 241, 0.12);
-  
+
   --success-color: #10b981;
   --success-muted: rgba(16, 185, 129, 0.08);
   --warning-color: #f59e0b;
   --warning-muted: rgba(245, 158, 11, 0.08);
-  
+
   --scrollbar-thumb: #1e293b;
   --scrollbar-track: #07090e;
 }
 
 /* Force dark SaaS background on all Streamlit containers */
-.stApp, 
-div[data-testid="stAppViewContainer"], 
-div[data-testid="stApp"], 
+.stApp,
+div[data-testid="stAppViewContainer"],
+div[data-testid="stApp"],
 .main,
 div[data-testid="stAppViewBlockContainer"] {
   background-color: var(--bg-color) !important;
@@ -32,7 +32,8 @@ div[data-testid="stAppViewBlockContainer"] {
 }
 
 /* Hide standard Streamlit header and footer */
-div[data-testid="stHeader"], header {
+div[data-testid="stHeader"],
+header {
   display: none !important;
 }
 
@@ -51,25 +52,38 @@ footer {
 }
 
 /* Global Typography Hierarchy Override */
-*, *::before, *::after, .stApp, .stButton, button, p, span, h1, h2, h3, h4, h5, h6, input, label {
+.stApp,
+.stButton,
+button,
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+input,
+label {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
 /* Specific Outfit font application for headers and values */
-.hero-headline, 
-.brand-title, 
-.navbar-logo, 
-.section-title, 
-.empty-state-title, 
-.block-title, 
-.metric-value, 
+.hero-headline,
+.brand-title,
+.navbar-logo,
+.section-title,
+.empty-state-title,
+.block-title,
+.metric-value,
 .rec-number,
 .final-cta-title {
   font-family: 'Outfit', sans-serif !important;
 }
 
 /* Custom Scrollbar styling */
-html, body, .stApp {
+html,
+body,
+.stApp {
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: thin;
 }
@@ -79,10 +93,12 @@ html, body, .stApp {
     width: 6px;
     height: 6px;
   }
+
   ::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
     border-radius: 4px;
   }
+
   ::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
   }
@@ -229,8 +245,8 @@ input[data-testid="stFileUploaderInput"]::file-selector-button {
 }
 
 /* Style the dropzone content container to have a clean vertical stack with proper spacing */
-[data-testid="stFileUploaderDropzone"] > div,
-[data-testid="stFileUploaderDropzone"] > section > div {
+[data-testid="stFileUploaderDropzone"]>div,
+[data-testid="stFileUploaderDropzone"]>section>div {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -340,7 +356,7 @@ div.stButton {
 }
 
 /* Base button rules to override defaults cleanly */
-div.stButton > button {
+div.stButton>button {
   border-radius: 8px !important;
   padding: 0.65rem 1.75rem !important;
   font-size: 0.95rem !important;
@@ -349,36 +365,36 @@ div.stButton > button {
 }
 
 /* Primary Button Styling */
-div.stButton > button[data-testid="stBaseButton-primary"], 
-div.stButton > button[kind="primary"] {
+div.stButton>button[data-testid="stBaseButton-primary"],
+div.stButton>button[kind="primary"] {
   background-color: var(--accent-color) !important;
   color: #ffffff !important;
   border: 1px solid var(--accent-color) !important;
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.2) !important;
 }
 
-div.stButton > button[data-testid="stBaseButton-primary"]:hover, 
-div.stButton > button[kind="primary"]:hover {
+div.stButton>button[data-testid="stBaseButton-primary"]:hover,
+div.stButton>button[kind="primary"]:hover {
   background-color: var(--accent-hover) !important;
   border-color: var(--accent-hover) !important;
   box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35) !important;
 }
 
-div.stButton > button[data-testid="stBaseButton-primary"]:active, 
-div.stButton > button[kind="primary"]:active {
+div.stButton>button[data-testid="stBaseButton-primary"]:active,
+div.stButton>button[kind="primary"]:active {
   transform: scale(0.98) !important;
 }
 
 /* Secondary Button Styling */
-div.stButton > button[data-testid="stBaseButton-secondary"], 
-div.stButton > button[kind="secondary"] {
+div.stButton>button[data-testid="stBaseButton-secondary"],
+div.stButton>button[kind="secondary"] {
   background-color: transparent !important;
   color: var(--text-primary) !important;
   border: 1px solid var(--surface-border) !important;
 }
 
-div.stButton > button[data-testid="stBaseButton-secondary"]:hover, 
-div.stButton > button[kind="secondary"]:hover {
+div.stButton>button[data-testid="stBaseButton-secondary"]:hover,
+div.stButton>button[kind="secondary"]:hover {
   border-color: var(--text-primary) !important;
   background-color: rgba(255, 255, 255, 0.05) !important;
 }
@@ -496,8 +512,15 @@ div[data-testid="column"] {
 }
 
 @keyframes pulse-dot {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 1; }
+
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
 
 /* --- RESUME INTELLIGENCE RESULTS SCREEN --- */
@@ -767,7 +790,7 @@ div[data-testid="column"] {
   .metrics-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .dashboard-row-two-col {
     gap: 1.5rem;
   }
@@ -775,27 +798,28 @@ div[data-testid="column"] {
 
 @media (max-width: 768px) {
   .navbar-links {
-    display: none; /* Mute secondary items on mobile */
+    display: none;
+    /* Mute secondary items on mobile */
   }
-  
+
   .hero-headline {
     font-size: 2.5rem;
   }
-  
+
   .metrics-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .dashboard-row-two-col {
     grid-template-columns: 1fr;
     gap: 2rem;
   }
-  
+
   .rec-item {
     flex-direction: column;
     gap: 0.5rem;
   }
-  
+
   .rec-number {
     min-width: unset;
   }
