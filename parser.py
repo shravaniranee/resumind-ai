@@ -8,6 +8,8 @@ from pypdf import PdfReader
 try:
     if "GEMINI_API_KEY" in st.secrets:
         gemini_client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+    elif os.environ.get("GEMINI_API_KEY"):
+        gemini_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     else:
         gemini_client = genai.Client()
 except Exception:
@@ -63,7 +65,7 @@ def extract_text_from_txt(file_stream) -> str:
     except Exception as e:
         raise ValueError(f"Error parsing text file: {str(e)}")
 
-def normalize_text_with_llm(raw_text: str) -> str:
+def normalize_text_with_llm(raw_text: str, api_key: str = None) -> str:
     """Uses Google Gemini to normalize and tag the raw resume text."""
     if not raw_text or len(raw_text.strip()) < 50:
         return raw_text
@@ -108,16 +110,19 @@ PROCESSING RULES:
 4. Action Tagging Logic:
    - Tag every distinct accomplishment, responsibility, or project bullet point with `[ACTION_ITEM]` and append `[source: X]` denoting its sequential line index from the original file.
 
-RAW TEXT TO NORMALIZE:
+INPUT RAW TEXT TO NORMALIZE:
 {raw_text}
 """
     try:
         global gemini_client
-        if gemini_client is None:
-            gemini_client = genai.Client()
+        client_to_use = gemini_client
+        if api_key:
+            client_to_use = genai.Client(api_key=api_key)
+        elif client_to_use is None:
+            client_to_use = genai.Client()
             
-        response = gemini_client.models.generate_content(
-            model='gemini-2.5-flash',
+        response = client_to_use.models.generate_content(
+            model="gemini-flash-latest",
             contents=prompt
         )
         text = response.text
@@ -133,7 +138,7 @@ RAW TEXT TO NORMALIZE:
         print(f"LLM parsing failed: {e}")
         return raw_text
 
-def extract_resume_text(uploaded_file) -> str:
+def extract_resume_text(uploaded_file, api_key: str = None) -> str:
     """
     General entrypoint to extract text based on the file type.
     Accepts a Streamlit UploadedFile object.
@@ -158,4 +163,4 @@ def extract_resume_text(uploaded_file) -> str:
         # Try as plain text if format unknown
         raw_text = extract_text_from_txt(stream)
         
-    return normalize_text_with_llm(raw_text)
+    return normalize_text_with_llm(raw_text, api_key=api_key)

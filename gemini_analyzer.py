@@ -1,0 +1,61 @@
+import os
+import json
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+from gemini_config import MODEL_NAME, PROMPT_TEMPLATE, RESPONSE_SCHEMA
+
+load_dotenv()
+
+
+def _empty_result(error_message: str = None, success: bool = False) -> dict:
+    return {
+        "success": success,
+        "error_message": error_message,
+        "overall_score": 0,
+        "sub_scores": {"formatting": 0, "clarity": 0, "impact": 0, "keyword_relevance": 0},
+        "candidate_summary": "",
+        "key_strengths": [],
+        "weaknesses": [],
+        "actionable_suggestions": [],
+    }
+
+
+def analyze_with_gemini(resume_text: str, job_role: str = None, api_key: str = None) -> dict:
+    if not resume_text or not resume_text.strip():
+        return _empty_result(error_message="Resume text is empty.")
+
+    api_key = api_key or os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        return _empty_result(error_message="API key not found. Please set GEMINI_API_KEY in your .env file.")
+
+    job_role_line = (
+        f"The candidate is targeting this role: {job_role}. Evaluate relevance accordingly."
+        if job_role else ""
+    )
+    prompt = PROMPT_TEMPLATE.format(resume_text=resume_text, job_role_line=job_role_line)
+    
+
+    try:
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=RESPONSE_SCHEMA,
+            ),
+        )
+        data = json.loads(response.text)
+        return {"success": True, "error_message": None, **data}
+
+    except json.JSONDecodeError:
+        return _empty_result(error_message=f"Malformed response: {response.text[:200]}")
+
+    except Exception as e:
+        msg = str(e).lower()
+        if "api key" in msg or "unauthorized" in msg or "permission" in msg:
+            return _empty_result(error_message="Invalid API key. Please check and try again.")
+        if "quota" in msg or "rate" in msg or "resource_exhausted" in msg:
+            return _empty_result(error_message="Rate limit reached. Please try again shortly.")
+        return _empty_result(error_message="Something went wrong connecting to Gemini. Please try again.")

@@ -1,5 +1,23 @@
+import os
 import time
+from dotenv import load_dotenv
+import re
+
+def render_html(html: str):
+    """Strip leading whitespace and blank lines so Markdown doesn't
+    mistake deeply-indented HTML for a literal code block."""
+    cleaned = "\n".join(line.strip() for line in html.strip().split("\n") if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+load_dotenv()  # must run before parser/analyzer import — they read GEMINI_API_KEY at import time
+
 import streamlit as st
+from parser import extract_resume_text
+from analyzer import analyze_resume
+
+# Load environment variables
+load_dotenv()
+
 from parser import extract_resume_text
 from analyzer import analyze_resume
 
@@ -18,6 +36,41 @@ def local_css(file_name):
 
 local_css("styles.css")
 
+def render_html(html: str):
+    """Strip leading whitespace and blank lines so Markdown doesn't
+    mistake deeply-indented HTML for a literal code block."""
+    cleaned = "\n".join(line.strip() for line in html.strip().split("\n") if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+# --- SIDEBAR API KEY CONFIGURATION ---
+with st.sidebar:
+    st.markdown(
+        """
+        <div style="padding: 1rem 0;">
+            <h3 style="color: #ffffff; font-family: 'Outfit', sans-serif; margin-bottom: 0.5rem; font-size: 1.2rem;">✦ Resumind Settings</h3>
+            <p style="color: #94a3b8; font-size: 0.8rem; line-height: 1.4;">Configure API settings for the resume intelligence engine.</p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+    
+    env_key = os.environ.get("GEMINI_API_KEY")
+    if env_key:
+        st.success("🔑 API key loaded from environment")
+        api_key_input = st.text_input("Override API Key (Optional)", type="password", help="Enter a custom Gemini API key to override the default key.")
+        if api_key_input:
+            st.session_state.gemini_api_key = api_key_input
+        else:
+            st.session_state.gemini_api_key = env_key
+    else:
+        api_key_input = st.text_input("Gemini API Key", type="password", help="Get your API key from https://aistudio.google.com/app/apikey")
+        if api_key_input:
+            st.session_state.gemini_api_key = api_key_input
+            st.success("🔑 Key saved for session!")
+        else:
+            st.info("💡 Using local fallback analyzer. Enter a Gemini API key to unlock full AI resume intelligence.")
+            st.session_state.gemini_api_key = ""
+
 # Initialize session state variables
 if "step" not in st.session_state:
     st.session_state.step = "welcome"  # welcome, upload_ready, analyzing, results
@@ -27,6 +80,8 @@ if "analysis_results" not in st.session_state:
     st.session_state.analysis_results = None
 if "uploader_key" not in st.session_state:
     st.session_state.uploader_key = 0
+if "job_role" not in st.session_state:
+    st.session_state.job_role = ""
 
 # --- HEADER NAVIGATION ---
 st.markdown(
@@ -115,6 +170,20 @@ if st.session_state.step == "welcome" or st.session_state.step == "upload_ready"
             unsafe_allow_html=True
         )
         
+        # Target Job Role Input
+        st.markdown(
+            '<div style="max-width: 600px; margin: 0.5rem auto 1.5rem auto; padding: 0 0.5rem;">',
+            unsafe_allow_html=True
+        )
+        job_role = st.text_input(
+            "Target Job Role (Optional)",
+            placeholder="e.g. Software Engineer, Product Manager, Data Analyst",
+            help="Specifying a job role helps the AI evaluate keyword relevance and tailor suggestions for that role.",
+            value=st.session_state.job_role
+        )
+        st.session_state.job_role = job_role
+        st.markdown('</div>', unsafe_allow_html=True)
+        
         # Centered action buttons (Analyze and Reset)
         btn_cols = st.columns([1, 1])
         with btn_cols[0]:
@@ -169,8 +238,11 @@ elif st.session_state.step == "analyzing":
     # Perform actual extraction and analysis
     try:
         file = st.session_state.uploaded_file_data
-        resume_text = extract_resume_text(file)
-        results = analyze_resume(resume_text, file.name)
+        job_role = st.session_state.get("job_role", "")
+        api_key = st.session_state.get("gemini_api_key", None)
+        
+        resume_text = extract_resume_text(file, api_key=api_key)
+        results = analyze_resume(resume_text, file.name, job_role=job_role, api_key=api_key)
         st.session_state.analysis_results = results
         st.session_state.step = "results"
         st.rerun()
@@ -186,13 +258,13 @@ elif st.session_state.step == "results":
     # 4. Results View
     res = st.session_state.analysis_results
     
-    # SVG progress ring calculations (dasharray = 314)
+    # SVG progress ring calculations (dasharray = 239 for r=38)
     score = res['ats_score']
-    stroke_offset = 314 * (1 - score/100)
+    stroke_offset = 239 * (1 - score/100)
+    sub_scores = res['sub_scores']
     
     # Block 1: Dashboard Header, 4 Metrics, and ATS Ring / Summary Row
-    st.markdown(
-        f"""
+    render_html(f"""
         <div class="section-header">
             <h2 class="section-title">Resume Intelligence</h2>
             <p class="section-subtitle">Your resume, analyzed by AI.</p>
@@ -232,14 +304,56 @@ elif st.session_state.step == "results":
         </div>
         
         <div class="dashboard-row-two-col">
-            <div class="ats-visual-container">
-                <svg class="progress-ring" width="140" height="140">
-                    <circle class="progress-ring__background" stroke="#1f293d" stroke-width="8" fill="transparent" r="50" cx="70" cy="70"/>
-                    <circle class="progress-ring__circle" stroke="#6366f1" stroke-width="8" stroke-dasharray="314" stroke-dashoffset="{stroke_offset}" stroke-linecap="round" fill="transparent" r="50" cx="70" cy="70"/>
-                </svg>
-                <div style="text-align: center; margin-top: 1rem;">
-                    <div style="font-size: 1.85rem; font-weight: 700; color: #ffffff;">{score} <span style="font-size: 1rem; color: #94a3b8;">/ 100</span></div>
-                    <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: #6366f1; margin-top: 0.25rem; font-weight: 600;">ATS SCORE</div>
+            <div class="ats-visual-container" style="justify-content: flex-start; align-items: stretch; height: 100%;">
+                <div style="display: flex; align-items: center; justify-content: center; gap: 2rem; width: 100%; border-bottom: 1px solid var(--surface-border); padding-bottom: 1.5rem; margin-bottom: 1.5rem;">
+                    <svg class="progress-ring" width="100" height="100">
+                        <circle class="progress-ring__background" stroke="#1f293d" stroke-width="6" fill="transparent" r="38" cx="50" cy="50"/>
+                        <circle class="progress-ring__circle" stroke="#6366f1" stroke-width="6" stroke-dasharray="239" stroke-dashoffset="{stroke_offset}" stroke-linecap="round" fill="transparent" r="38" cx="50" cy="50"/>
+                    </svg>
+                    <div style="text-align: left;">
+                        <div style="font-size: 2.25rem; font-weight: 800; color: #ffffff; line-height: 1;">{score} <span style="font-size: 1.15rem; color: #94a3b8; font-weight: 500;">/ 100</span></div>
+                        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: #6366f1; margin-top: 0.25rem; font-weight: 600;">ATS SCORE</div>
+                    </div>
+                </div>
+                
+                <!-- Sub-scores list with custom progress bars -->
+                <div style="display: flex; flex-direction: column; gap: 0.85rem; width: 100%;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+                            <span style="color: #94a3b8; font-weight: 500;">Formatting</span>
+                            <span style="color: #ffffff; font-weight: 600;">{sub_scores['formatting']}%</span>
+                        </div>
+                        <div style="background-color: #1f293d; border-radius: 9999px; height: 6px; overflow: hidden;">
+                            <div style="background: linear-gradient(90deg, #6366f1, #818cf8); height: 100%; width: {sub_scores['formatting']}%; border-radius: 9999px;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+                            <span style="color: #94a3b8; font-weight: 500;">Clarity & Readability</span>
+                            <span style="color: #ffffff; font-weight: 600;">{sub_scores['clarity']}%</span>
+                        </div>
+                        <div style="background-color: #1f293d; border-radius: 9999px; height: 6px; overflow: hidden;">
+                            <div style="background: linear-gradient(90deg, #6366f1, #818cf8); height: 100%; width: {sub_scores['clarity']}%; border-radius: 9999px;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+                            <span style="color: #94a3b8; font-weight: 500;">Impact & Achievements</span>
+                            <span style="color: #ffffff; font-weight: 600;">{sub_scores['impact']}%</span>
+                        </div>
+                        <div style="background-color: #1f293d; border-radius: 9999px; height: 6px; overflow: hidden;">
+                            <div style="background: linear-gradient(90deg, #6366f1, #818cf8); height: 100%; width: {sub_scores['impact']}%; border-radius: 9999px;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+                            <span style="color: #94a3b8; font-weight: 500;">Keyword Relevance</span>
+                            <span style="color: #ffffff; font-weight: 600;">{sub_scores['keyword_relevance']}%</span>
+                        </div>
+                        <div style="background-color: #1f293d; border-radius: 9999px; height: 6px; overflow: hidden;">
+                            <div style="background: linear-gradient(90deg, #6366f1, #818cf8); height: 100%; width: {sub_scores['keyword_relevance']}%; border-radius: 9999px;"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
             
@@ -248,9 +362,7 @@ elif st.session_state.step == "results":
                 <p class="summary-text">{res['summary']}</p>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True
-    )
+        """)
     
     # Block 2: Strengths/Weaknesses Row, AI Recommendations List, and Detected Skills Badges
     strengths_html = "\n".join([f'<div class="list-item-strength"><span class="list-icon-strength">✓</span> <span>{item}</span></div>' for item in res['strengths']])
@@ -272,8 +384,7 @@ elif st.session_state.step == "results":
     
     badges_html = "\n".join([f'<div class="skill-badge">{s}</div>' for s in res['skills']])
     
-    st.markdown(
-        f"""
+    render_html(f"""
         <div class="dashboard-row-two-col">
             <div class="dashboard-block">
                 <div class="block-title">Key Strengths</div>
@@ -303,19 +414,14 @@ elif st.session_state.step == "results":
                 {badges_html}
             </div>
         </div>
-        """,
-        unsafe_allow_html=True
-    )
+        """)
     
     # Block 3: Final CTA Section Header
-    st.markdown(
-        """
+    render_html("""
         <div class="final-cta-container">
             <div class="final-cta-title">Ready to improve your resume?</div>
         </div>
-        """,
-        unsafe_allow_html=True
-    )
+        """)
     
     # Center-aligned Analyze Another Resume Action Button
     btn_cols = st.columns([1, 2, 1])

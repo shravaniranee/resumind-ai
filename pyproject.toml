@@ -10,4 +10,5 @@ dependencies = [
     "streamlit>=1.61.1",
     "google-genai>=0.1.0",
     "pytest>=8.0.0",
+    "python-dotenv>=1.0.0",
 ]
