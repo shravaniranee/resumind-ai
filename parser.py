@@ -1,6 +1,18 @@
 import io
+import os
 import docx
+import streamlit as st
+from google import genai
 from pypdf import PdfReader
+
+try:
+    if "GEMINI_API_KEY" in st.secrets:
+        gemini_client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+    else:
+        gemini_client = genai.Client()
+except Exception:
+    gemini_client = None
+
 
 def extract_text_from_pdf(file_stream) -> str:
     """Extract text from an in-memory PDF file stream."""
@@ -51,6 +63,76 @@ def extract_text_from_txt(file_stream) -> str:
     except Exception as e:
         raise ValueError(f"Error parsing text file: {str(e)}")
 
+def normalize_text_with_llm(raw_text: str) -> str:
+    """Uses Google Gemini to normalize and tag the raw resume text."""
+    if not raw_text or len(raw_text.strip()) < 50:
+        return raw_text
+        
+    prompt = f"""You are an expert Document Parsing & Text Normalization Agent specializing in resume data extraction.
+YOUR OBJECTIVE:
+Receive raw text extracted from multi-format resume files (PDF, DOCX, TXT) and convert it into a clean, normalized, non-lossy UTF-8 text string where every logical section and major action item is explicitly tagged.
+
+INPUT FORMAT:
+- Unstructured text stream extracted from PDF, DOCX, or TXT files.
+- May contain multi-column layout artifacts, table rows, arbitrary whitespace, or missing section headers.
+
+OUTPUT FORMAT REQUIREMENTS:
+1. Return strictly plain text. Do NOT wrap the entire response in markdown code blocks (e.g. ```text or ```json).
+2. Segment the resume into standardized section blocks using square bracket section tags:
+   - [SECTION: CONTACT_INFO]
+   - [SECTION: SUMMARY]
+   - [SECTION: EXPERIENCE]
+   - [SECTION: SKILLS]
+   - [SECTION: EDUCATION]
+   - [SECTION: PROJECTS]
+   - [SECTION: CERTIFICATIONS_AWARDS]
+   - [SECTION: MISCELLANEOUS]
+
+3. Tag individual bullet points, achievements, or action statements inside sections using source/action tags:
+   Format: [ACTION_ITEM] <Rewritten/Cleaned Sentence> [source: <Section_Number_or_Line_Index>]
+
+PROCESSING RULES:
+1. Multi-Column & Table Normalization:
+   - Reconstruction: Merge multi-column PDF layouts into single sequential chronological order.
+   - Table Flattening: Extract text from DOCX/PDF table cells row-by-row while preserving bullet hierarchies.
+
+2. Text Clean-up & Artifact Removal:
+   - Remove non-standard bullet characters (e.g., •, 🞉, ➢, -) and replace with clean standard whitespace.
+   - Strip page headers, footers, page numbers (e.g., "Page 1 of 2"), and recruiter branding.
+   - Standardize broken line breaks caused by PDF page boundaries.
+
+3. Section Tagging Logic:
+   - If a standard section header is ambiguous (e.g., "Where I've Worked"), map it to the canonical section tag `[SECTION: EXPERIENCE]`.
+   - If a section cannot be categorized, place it under `[SECTION: MISCELLANEOUS]`.
+
+4. Action Tagging Logic:
+   - Tag every distinct accomplishment, responsibility, or project bullet point with `[ACTION_ITEM]` and append `[source: X]` denoting its sequential line index from the original file.
+
+RAW TEXT TO NORMALIZE:
+{raw_text}
+"""
+    try:
+        global gemini_client
+        if gemini_client is None:
+            gemini_client = genai.Client()
+            
+        response = gemini_client.models.generate_content(
+            model='gemini-2.5-flash',
+            contents=prompt
+        )
+        text = response.text
+        if text.startswith("```"):
+            lines = text.split("\n")
+            if lines[0].startswith("```"):
+                lines = lines[1:]
+            if lines and lines[-1].startswith("```"):
+                lines = lines[:-1]
+            text = "\n".join(lines)
+        return text
+    except Exception as e:
+        print(f"LLM parsing failed: {e}")
+        return raw_text
+
 def extract_resume_text(uploaded_file) -> str:
     """
     General entrypoint to extract text based on the file type.
@@ -65,12 +147,15 @@ def extract_resume_text(uploaded_file) -> str:
     file_bytes = uploaded_file.getvalue()
     stream = io.BytesIO(file_bytes)
     
+    raw_text = ""
     if file_name.endswith(".pdf"):
-        return extract_text_from_pdf(stream)
+        raw_text = extract_text_from_pdf(stream)
     elif file_name.endswith(".docx"):
-        return extract_text_from_docx(stream)
+        raw_text = extract_text_from_docx(stream)
     elif file_name.endswith(".txt"):
-        return extract_text_from_txt(stream)
+        raw_text = extract_text_from_txt(stream)
     else:
         # Try as plain text if format unknown
-        return extract_text_from_txt(stream)
+        raw_text = extract_text_from_txt(stream)
+        
+    return normalize_text_with_llm(raw_text)
