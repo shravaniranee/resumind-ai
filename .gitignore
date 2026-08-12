@@ -12,3 +12,7 @@ wheels/
 
 .env
 .pytest_cache/
+.python-version
+.DS_Store
+logs/
+logs/st_cache/

@@ -8,10 +8,15 @@ unchanged, so app.py itself needs no edits.
 """
 from services.analysis.heuristics import detect_skills, estimate_experience_level
 from services.analysis.gemini_analyzer import analyze_with_gemini
+from core.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 def analyze_resume(text: str, file_name: str, job_role: str = None, api_key: str = None) -> dict:
+    logger.info(f"Starting analysis for {file_name}")
     if not text or len(text.strip()) < 50:
+        logger.warning(f"Resume text is empty or too short for {file_name}. Using default text.")
         text = "This is a default blank resume file."
     text_lower = text.lower()
 
@@ -21,8 +26,10 @@ def analyze_resume(text: str, file_name: str, job_role: str = None, api_key: str
     gemini_result = analyze_with_gemini(text, job_role=job_role, api_key=api_key)
 
     if not gemini_result.get("success"):
+        logger.error(f"Gemini analysis failed: {gemini_result.get('error_message')}")
         raise RuntimeError(gemini_result.get("error_message") or "Resume analysis failed.")
     
+    logger.info(f"Analysis completed successfully for {file_name}. Overall ATS score: {gemini_result['overall_score']}")
 
     sub_scores = gemini_result["sub_scores"]
     ats_score = gemini_result["overall_score"]

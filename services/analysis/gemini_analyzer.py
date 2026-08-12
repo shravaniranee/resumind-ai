@@ -4,6 +4,9 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from core.config import MODEL_NAME, PROMPT_TEMPLATE, RESPONSE_SCHEMA
+from core.logger import get_logger
+
+logger = get_logger(__name__)
 
 load_dotenv()
 
@@ -27,6 +30,7 @@ def analyze_with_gemini(resume_text: str, job_role: str = None, api_key: str = N
 
     api_key = api_key or os.environ.get("GEMINI_API_KEY")
     if not api_key:
+        logger.error("API key not found for Gemini analysis.")
         return _empty_result(error_message="API key not found. Please set GEMINI_API_KEY in your .env file.")
 
     job_role_line = (
@@ -37,6 +41,7 @@ def analyze_with_gemini(resume_text: str, job_role: str = None, api_key: str = N
     
 
     try:
+        logger.info(f"Sending request to Gemini using model: {MODEL_NAME}")
         client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
             model=MODEL_NAME,
@@ -50,10 +55,12 @@ def analyze_with_gemini(resume_text: str, job_role: str = None, api_key: str = N
         return {"success": True, "error_message": None, **data}
 
     except json.JSONDecodeError:
+        logger.error(f"Malformed JSON response from Gemini: {response.text[:200]}")
         return _empty_result(error_message=f"Malformed response: {response.text[:200]}")
 
     except Exception as e:
         msg = str(e).lower()
+        logger.error(f"Gemini API exception: {str(e)}")
         if "api key" in msg or "unauthorized" in msg or "permission" in msg:
             return _empty_result(error_message="Invalid API key. Please check and try again.")
         if "quota" in msg or "rate" in msg or "resource_exhausted" in msg:

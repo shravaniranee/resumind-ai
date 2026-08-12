@@ -13,6 +13,9 @@ from apps.streamlit.components.navbar import render_navbar
 from apps.streamlit.components.hero_upload import render_hero_upload
 from apps.streamlit.components.processing import render_processing
 from apps.streamlit.components.results import render_results
+from core.logger import get_logger
+
+logger = get_logger(__name__)
 
 STYLES_PATH = Path(__file__).parent / "styles" / "styles.css"
 
@@ -48,6 +51,7 @@ def run():
 
     # --- STATE MACHINE ---
     step = st.session_state.step
+    logger.info(f"Rendering view for step: {step}")
     if step in ("welcome", "upload_ready"):
         render_hero_upload()
     elif step == "analyzing":

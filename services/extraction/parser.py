@@ -5,6 +5,10 @@ import streamlit as st
 from google import genai
 from pypdf import PdfReader
 
+from core.logger import get_logger
+
+logger = get_logger(__name__)
+
 try:
     if "GEMINI_API_KEY" in st.secrets:
         gemini_client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
@@ -135,7 +139,7 @@ INPUT RAW TEXT TO NORMALIZE:
             text = "\n".join(lines)
         return text
     except Exception as e:
-        print(f"LLM parsing failed: {e}")
+        logger.error(f"LLM parsing failed: {e}")
         return raw_text
 
 def extract_resume_text(uploaded_file, api_key: str = None) -> str:
@@ -150,6 +154,8 @@ def extract_resume_text(uploaded_file, api_key: str = None) -> str:
     
     # Wrap in BytesIO if it is not already
     file_bytes = uploaded_file.getvalue()
+    file_size_kb = len(file_bytes) / 1024
+    logger.info(f"Starting extraction for file: {file_name} ({file_size_kb:.1f} KB)")
     stream = io.BytesIO(file_bytes)
     
     raw_text = ""
@@ -161,6 +167,8 @@ def extract_resume_text(uploaded_file, api_key: str = None) -> str:
         raw_text = extract_text_from_txt(stream)
     else:
         # Try as plain text if format unknown
+        logger.warning(f"Unknown file extension for {file_name}. Attempting plain text extraction.")
         raw_text = extract_text_from_txt(stream)
         
+    logger.info("Raw text extracted successfully. Proceeding to LLM normalization.")
     return normalize_text_with_llm(raw_text, api_key=api_key)
