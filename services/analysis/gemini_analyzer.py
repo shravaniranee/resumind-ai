@@ -3,7 +3,7 @@ import json
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from gemini_config import MODEL_NAME, PROMPT_TEMPLATE, RESPONSE_SCHEMA
+from core.config import MODEL_NAME, PROMPT_TEMPLATE, RESPONSE_SCHEMA
 
 load_dotenv()
 

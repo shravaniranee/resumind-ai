@@ -6,8 +6,8 @@ Integration layer between:
 app.py only ever calls analyze_resume(text, file_name) — that contract is
 unchanged, so app.py itself needs no edits.
 """
-from heuristics import detect_skills, estimate_experience_level
-from gemini_analyzer import analyze_with_gemini
+from services.analysis.heuristics import detect_skills, estimate_experience_level
+from services.analysis.gemini_analyzer import analyze_with_gemini
 
 
 def analyze_resume(text: str, file_name: str, job_role: str = None, api_key: str = None) -> dict:
