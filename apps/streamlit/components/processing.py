@@ -2,8 +2,7 @@ import time
 
 import streamlit as st
 
-from services.extraction.parser import extract_resume_text
-from services.analysis.analyzer import analyze_resume
+from apps.streamlit.api_client import analyze_resume_full
 
 
 def render_processing():
@@ -44,14 +43,21 @@ def render_processing():
         )
         time.sleep(1.0 if i == 1 or i == 3 else 0.7)
         
-    # Perform actual extraction and analysis
+    # Perform actual extraction and analysis via HTTP API
     try:
         file = st.session_state.uploaded_file_data
+        file_bytes = file.getvalue()
         job_role = st.session_state.get("job_role", "")
-        api_key = st.session_state.get("gemini_api_key", None)
+        api_key = st.session_state.get("groq_api_key", None)
         
-        resume_text = extract_resume_text(file, api_key=api_key)
-        results = analyze_resume(resume_text, file.name, job_role=job_role, api_key=api_key)
+        # Single API call handles both extraction and analysis
+        results = analyze_resume_full(
+            file_bytes=file_bytes,
+            file_name=file.name,
+            job_role=job_role,
+            api_key=api_key
+        )
+        
         st.session_state.analysis_results = results
         st.session_state.step = "results"
         st.rerun()

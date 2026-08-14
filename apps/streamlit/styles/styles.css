@@ -784,6 +784,48 @@ div[data-testid="column"] {
   margin-bottom: 1.5rem;
 }
 
+/* --- PERFORMANCE CARD --- */
+.performance-card {
+  display: flex;
+  background-color: var(--surface-color);
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.perf-col {
+  flex: 1;
+  padding: 1.5rem;
+}
+
+.perf-col:first-child {
+  border-right: 1px solid var(--surface-border);
+}
+
+.perf-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.75rem;
+}
+
+.perf-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  margin-bottom: 0.25rem;
+}
+
+.perf-sub {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
 /* --- RESPONSIVE MEDIA QUERIES --- */
 
 @media (max-width: 1024px) {
