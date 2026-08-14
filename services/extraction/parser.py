@@ -69,10 +69,16 @@ def extract_text_from_txt(file_stream) -> str:
     except Exception as e:
         raise ValueError(f"Error parsing text file: {str(e)}")
 
-def normalize_text_with_llm(raw_text: str, api_key: str = None) -> str:
-    """Uses Google Gemini to normalize and tag the raw resume text."""
+import time
+
+def normalize_text_with_llm(raw_text: str, api_key: str = None) -> tuple[str, dict]:
+    """Uses Google Gemini to normalize and tag the raw resume text.
+    Returns a tuple of (normalized_text, token_usage_dict).
+    """
+    empty_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    
     if not raw_text or len(raw_text.strip()) < 50:
-        return raw_text
+        return raw_text, empty_usage
         
     prompt = f"""You are an expert Document Parsing & Text Normalization Agent specializing in resume data extraction.
 YOUR OBJECTIVE:
@@ -136,20 +142,30 @@ INPUT RAW TEXT TO NORMALIZE:
                 lines = lines[1:]
             if lines and lines[-1].startswith("```"):
                 lines = lines[:-1]
-            text = "\n".join(lines)
-        return text
+        
+        usage = empty_usage
+        if response.usage_metadata:
+            usage = {
+                "prompt_tokens": response.usage_metadata.prompt_token_count or 0,
+                "completion_tokens": response.usage_metadata.candidates_token_count or 0,
+                "total_tokens": response.usage_metadata.total_token_count or 0,
+            }
+            
+        return text, usage
     except Exception as e:
         logger.error(f"LLM parsing failed: {e}")
-        return raw_text
+        return raw_text, empty_usage
 
-def extract_resume_text(uploaded_file, api_key: str = None) -> str:
+def extract_resume_text(uploaded_file, api_key: str = None) -> tuple[str, float, dict]:
     """
     General entrypoint to extract text based on the file type.
     Accepts a Streamlit UploadedFile object.
+    Returns (raw_text, extraction_time_seconds, token_usage_dict).
     """
     if uploaded_file is None:
-        return ""
+        return "", 0.0, {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
         
+    t0 = time.perf_counter()
     file_name = uploaded_file.name.lower()
     
     # Wrap in BytesIO if it is not already
@@ -171,4 +187,7 @@ def extract_resume_text(uploaded_file, api_key: str = None) -> str:
         raw_text = extract_text_from_txt(stream)
         
     logger.info("Raw text extracted successfully. Proceeding to LLM normalization.")
-    return normalize_text_with_llm(raw_text, api_key=api_key)
+    normalized_text, usage = normalize_text_with_llm(raw_text, api_key=api_key)
+    
+    elapsed = time.perf_counter() - t0
+    return normalized_text, elapsed, usage

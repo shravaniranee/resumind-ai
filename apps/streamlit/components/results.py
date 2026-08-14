@@ -163,6 +163,26 @@ def render_results():
                 {badges_html}
             </div>
         </div>
+        
+        <div class="dashboard-block">
+            <div class="block-title" style="margin-bottom: 0.75rem;">Analysis Performance</div>
+            <div class="performance-card">
+                <div class="perf-col">
+                    <div class="perf-label">⏱ Total Time</div>
+                    <div class="perf-value">{res['usage'].get('total_time_seconds', 0.0):.4f}s</div>
+                    <div class="perf-sub">
+                        {res['usage'].get('extraction_time_seconds', 0.0):.4f}s extract · {res['usage'].get('analysis_time_seconds', 0.0):.4f}s AI
+                    </div>
+                </div>
+                <div class="perf-col" style="border-left: 1px solid var(--surface-border); padding-left: 1.5rem;">
+                    <div class="perf-label">📊 Tokens Used</div>
+                    <div class="perf-value">{res['usage'].get('total_tokens', 0):,} total</div>
+                    <div class="perf-sub">
+                        {res['usage'].get('prompt_tokens', 0):,} prompt · {res['usage'].get('completion_tokens', 0):,} completion
+                    </div>
+                </div>
+            </div>
+        </div>
         """)
     
     # Block 3: Final CTA Section Header

@@ -11,6 +11,8 @@ logger = get_logger(__name__)
 load_dotenv()
 
 
+import time
+
 def _empty_result(error_message: str = None, success: bool = False) -> dict:
     return {
         "success": success,
@@ -21,6 +23,8 @@ def _empty_result(error_message: str = None, success: bool = False) -> dict:
         "key_strengths": [],
         "weaknesses": [],
         "actionable_suggestions": [],
+        "analysis_time_seconds": 0.0,
+        "tokens": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
     }
 
 
@@ -42,6 +46,8 @@ def analyze_with_gemini(resume_text: str, job_role: str = None, api_key: str = N
 
     try:
         logger.info(f"Sending request to Gemini using model: {MODEL_NAME}")
+        t0 = time.perf_counter()
+        
         client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
             model=MODEL_NAME,
@@ -51,8 +57,25 @@ def analyze_with_gemini(resume_text: str, job_role: str = None, api_key: str = N
                 response_schema=RESPONSE_SCHEMA,
             ),
         )
+        
+        elapsed = time.perf_counter() - t0
+        
+        tokens = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+        if response.usage_metadata:
+            tokens = {
+                "prompt_tokens": response.usage_metadata.prompt_token_count or 0,
+                "completion_tokens": response.usage_metadata.candidates_token_count or 0,
+                "total_tokens": response.usage_metadata.total_token_count or 0,
+            }
+            
         data = json.loads(response.text)
-        return {"success": True, "error_message": None, **data}
+        return {
+            "success": True, 
+            "error_message": None, 
+            "analysis_time_seconds": elapsed,
+            "tokens": tokens,
+            **data
+        }
 
     except json.JSONDecodeError:
         logger.error(f"Malformed JSON response from Gemini: {response.text[:200]}")

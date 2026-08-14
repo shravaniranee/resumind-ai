@@ -50,8 +50,15 @@ def render_processing():
         job_role = st.session_state.get("job_role", "")
         api_key = st.session_state.get("gemini_api_key", None)
         
-        resume_text = extract_resume_text(file, api_key=api_key)
-        results = analyze_resume(resume_text, file.name, job_role=job_role, api_key=api_key)
+        resume_text, ext_time, ext_tokens = extract_resume_text(file, api_key=api_key)
+        results = analyze_resume(
+            resume_text, 
+            file.name, 
+            job_role=job_role, 
+            api_key=api_key,
+            extraction_time=ext_time,
+            extraction_tokens=ext_tokens
+        )
         st.session_state.analysis_results = results
         st.session_state.step = "results"
         st.rerun()

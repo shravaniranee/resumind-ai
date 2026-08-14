@@ -13,7 +13,17 @@ from core.logger import get_logger
 logger = get_logger(__name__)
 
 
-def analyze_resume(text: str, file_name: str, job_role: str = None, api_key: str = None) -> dict:
+def analyze_resume(
+    text: str, 
+    file_name: str, 
+    job_role: str = None, 
+    api_key: str = None,
+    extraction_time: float = 0.0,
+    extraction_tokens: dict = None
+) -> dict:
+    import time
+    t_total_start = time.perf_counter()
+    
     logger.info(f"Starting analysis for {file_name}")
     if not text or len(text.strip()) < 50:
         logger.warning(f"Resume text is empty or too short for {file_name}. Using default text.")
@@ -44,6 +54,18 @@ def analyze_resume(text: str, file_name: str, job_role: str = None, api_key: str
         for i, suggestion in enumerate(gemini_result["actionable_suggestions"])
     ]
 
+    analysis_tokens = gemini_result.get("tokens", {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0})
+    ext_tokens = extraction_tokens or {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    
+    usage = {
+        "total_time_seconds": round(time.perf_counter() - t_total_start + extraction_time, 4),
+        "extraction_time_seconds": round(extraction_time, 4),
+        "analysis_time_seconds": round(gemini_result.get("analysis_time_seconds", 0.0), 4),
+        "prompt_tokens": analysis_tokens["prompt_tokens"] + ext_tokens["prompt_tokens"],
+        "completion_tokens": analysis_tokens["completion_tokens"] + ext_tokens["completion_tokens"],
+        "total_tokens": analysis_tokens["total_tokens"] + ext_tokens["total_tokens"],
+    }
+
     return {
         "ats_score": ats_score,
         "quality_score": quality_score,
@@ -55,4 +77,5 @@ def analyze_resume(text: str, file_name: str, job_role: str = None, api_key: str
         "recommendations": recommendations,
         "skills": skills,
         "sub_scores": sub_scores,
+        "usage": usage,
     }
