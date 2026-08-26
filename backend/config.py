@@ -24,7 +24,8 @@ GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
 # Groq model configuration
 # ---------------------------------------------------------------------------
 
-MODEL_NAME: str = "llama-3.3-70b-versatile"
+# llama-3.3-70b-versatile or 8125 model 
+MODEL_NAME: str = "openai/gpt-oss-120b"
 
 PROMPT_TEMPLATE: str = """You are an expert technical recruiter and resume reviewer with 15 years of experience screening candidates for tech roles.
 
