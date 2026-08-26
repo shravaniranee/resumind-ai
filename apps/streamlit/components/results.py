@@ -165,7 +165,35 @@ def render_results():
         </div>
         """)
     
-    # Block 3: Final CTA Section Header
+    # Performance metrics extraction
+    usage = res.get('usage', {})
+    total_time = usage.get('total_time_seconds', 0.0)
+    extraction_time = usage.get('extraction_time_seconds', 0.0)
+    analysis_time = usage.get('analysis_time_seconds', 0.0)
+    prompt_tokens = usage.get('prompt_tokens', 0)
+    completion_tokens = usage.get('completion_tokens', 0)
+    total_tokens = usage.get('total_tokens', 0)
+    
+    # Block 3: Performance Metrics Card
+    render_html(f"""
+        <div class="dashboard-block">
+            <div class="block-title" style="margin-bottom: 1rem;">✦ Analysis Performance</div>
+            <div class="performance-card">
+                <div class="perf-col">
+                    <div class="perf-label">⏱ Total Time</div>
+                    <div class="perf-value">{total_time}s</div>
+                    <div class="perf-sub">{extraction_time}s extract · {analysis_time}s AI</div>
+                </div>
+                <div class="perf-col">
+                    <div class="perf-label">📊 Tokens Used</div>
+                    <div class="perf-value">{total_tokens:,} total</div>
+                    <div class="perf-sub">{prompt_tokens:,} prompt · {completion_tokens:,} completion</div>
+                </div>
+            </div>
+        </div>
+        """)
+    
+    # Block 4: Final CTA Section Header
     render_html("""
         <div class="final-cta-container">
             <div class="final-cta-title">Ready to improve your resume?</div>

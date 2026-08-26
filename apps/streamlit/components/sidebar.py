@@ -15,19 +15,19 @@ def render_sidebar():
             unsafe_allow_html=True
         )
         
-        env_key = os.environ.get("GEMINI_API_KEY")
+        env_key = os.environ.get("GROQ_API_KEY")
         if env_key:
             st.success("🔑 API key loaded from environment")
-            api_key_input = st.text_input("Override API Key (Optional)", type="password", help="Enter a custom Gemini API key to override the default key.")
+            api_key_input = st.text_input("Override API Key (Optional)", type="password", help="Enter a custom Groq API key to override the default key.")
             if api_key_input:
-                st.session_state.gemini_api_key = api_key_input
+                st.session_state.groq_api_key = api_key_input
             else:
-                st.session_state.gemini_api_key = env_key
+                st.session_state.groq_api_key = env_key
         else:
-            api_key_input = st.text_input("Gemini API Key", type="password", help="Get your API key from https://aistudio.google.com/app/apikey")
+            api_key_input = st.text_input("Groq API Key", type="password", help="Get your API key from https://console.groq.com/keys")
             if api_key_input:
-                st.session_state.gemini_api_key = api_key_input
+                st.session_state.groq_api_key = api_key_input
                 st.success("🔑 Key saved for session!")
             else:
-                st.info("💡 Using local fallback analyzer. Enter a Gemini API key to unlock full AI resume intelligence.")
-                st.session_state.gemini_api_key = ""
+                st.info("💡 Using local fallback analyzer. Enter a Groq API key to unlock full AI resume intelligence.")
+                st.session_state.groq_api_key = ""

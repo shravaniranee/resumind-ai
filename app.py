@@ -1,18 +1,16 @@
-"""Resumind AI — application entry point.
+"""Resumind AI — Streamlit frontend entry point.
 
 Run locally with:
 
     streamlit run app.py
 
-This thin launcher does two important things before any UI or service
-code is imported:
+Or use the dual launcher to start both backend and frontend:
 
-1. Keeps the repository root on sys.path. Because this file lives at the
-   project root, running it puts the root on the path, so the `apps`,
-   `services`, and `core` packages all import cleanly.
-2. Loads environment variables first. The extraction layer reads
-   GEMINI_API_KEY at import time, so load_dotenv() must run before the
-   Streamlit UI (which imports the services) is imported.
+    uv run python run.py
+
+This thin launcher loads environment variables, then hands off to the
+Streamlit UI.  The frontend communicates with the FastAPI backend
+(port 8000) via HTTP — make sure the backend is running first.
 """
 from dotenv import load_dotenv
 
