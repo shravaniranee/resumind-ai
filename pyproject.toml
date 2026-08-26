@@ -1,16 +1,25 @@
 [project]
 name = "resumind-ai"
 version = "0.1.0"
-description = "Add your description here"
+description = "AI-powered resume analyzer — FastAPI backend + Streamlit frontend"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    # Backend — FastAPI
+    "fastapi>=0.141.1",
+    "uvicorn[standard]>=0.52.1",
+    "python-multipart>=0.0.32",
+    # Frontend — Streamlit
+    "streamlit>=1.61.1",
+    "httpx>=0.28.1",
+    # Resume extraction
     "pypdf>=6.15.0",
     "python-docx>=1.2.0",
-    "streamlit>=1.61.1",
-    "google-genai>=0.1.0",
-    "pytest>=8.0.0",
+    # Shared utilities
     "python-dotenv>=1.0.0",
+    "pytest>=8.0.0",
+    "ddtrace>=4.13.1",
+    "groq>=1.6.0",
 ]
 
 [tool.pytest.ini_options]

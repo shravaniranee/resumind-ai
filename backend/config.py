@@ -1,6 +1,32 @@
-MODEL_NAME = "gemini-flash-latest"
+"""Backend configuration for the Resumind AI FastAPI server.
 
-PROMPT_TEMPLATE = """You are an expert technical recruiter and resume reviewer with 15 years of experience screening candidates for tech roles.
+Centralises the Gemini model name, the analysis prompt template, and the
+JSON response schema.  These were previously in core/config.py — we keep
+that file intact for now (the old services still reference it) but the
+backend uses this copy as its canonical source.
+"""
+
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# ---------------------------------------------------------------------------
+# Server settings
+# ---------------------------------------------------------------------------
+
+API_HOST: str = os.getenv("API_HOST", "0.0.0.0")
+API_PORT: int = int(os.getenv("API_PORT", "8000"))
+GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
+
+# ---------------------------------------------------------------------------
+# Groq model configuration
+# ---------------------------------------------------------------------------
+
+MODEL_NAME: str = "llama-3.3-70b-versatile"
+
+PROMPT_TEMPLATE: str = """You are an expert technical recruiter and resume reviewer with 15 years of experience screening candidates for tech roles.
 
 Analyze the following resume text and return your evaluation as a JSON object ONLY — no markdown, no code fences, no extra commentary before or after.
 
@@ -19,7 +45,7 @@ Rules:
 - Return valid JSON only.
 """
 
-RESPONSE_SCHEMA = {
+RESPONSE_SCHEMA: dict = {
     "type": "object",
     "properties": {
         "overall_score": {"type": "integer"},
@@ -38,6 +64,12 @@ RESPONSE_SCHEMA = {
         "weaknesses": {"type": "array", "items": {"type": "string"}},
         "actionable_suggestions": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["overall_score", "sub_scores", "candidate_summary",
-                 "key_strengths", "weaknesses", "actionable_suggestions"],
+    "required": [
+        "overall_score",
+        "sub_scores",
+        "candidate_summary",
+        "key_strengths",
+        "weaknesses",
+        "actionable_suggestions",
+    ],
 }
